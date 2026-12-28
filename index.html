@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reciclômetro — Réveillon de Todos 2027</title>
+  <style>
+    :root {
+      --bg-cream: #f6eedc;
+      --bg-cream-2: #efe3cb;
+      --card: rgba(255, 252, 245, 0.92);
+      --border: rgba(122, 46, 14, 0.16);
+      --marrom: #6d260b;
+      --terracota: #b84a14;
+      --laranja: #e37824;
+      --petroleo: #4c8695;
+      --petroleo-escuro: #2c5863;
+      --texto: #231d1a;
+      --mutado: #6a5d54;
+      --ok: #2b7a6b;
+      --warn: #b86b00;
+      --err: #b83227;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, var(--bg-cream), var(--bg-cream-2));
+      color: var(--texto);
+    }
+
+    /* Rosáceas/fogos decorativos discretos no fundo */
+    .bg-rosaceas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .rosacea {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.22;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(227, 120, 36, 0.45) 0deg 7deg,
+        transparent 7deg 20deg
+      );
+      -webkit-mask-image: radial-gradient(circle, transparent 0 12%, #000 13% 100%);
+      mask-image: radial-gradient(circle, transparent 0 12%, #000 13% 100%);
+    }
+    .rosacea.r1 { width: 320px; height: 320px; left: -90px; bottom: -80px; }
+    .rosacea.r2 { width: 170px; height: 170px; left: 95px; bottom: 130px; opacity: 0.16; }
+    .rosacea.r3 { width: 240px; height: 240px; right: -70px; top: 90px; opacity: 0.12; }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .faixa-topo {
+      height: 6px;
+      background: linear-gradient(90deg, var(--marrom), var(--laranja), var(--petroleo));
+      position: relative;
+      z-index: 10;
+    }
+
+    .layout {
+      height: calc(100vh - 6px);
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      padding: 1.4vh 2.4vw 2vh;
+      gap: 1.3vh;
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Topo limpo com logos nos cantos */
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logos-esq {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .logos-esq img {
+      height: clamp(44px, 6.2vh, 72px);
+      width: auto;
+      object-fit: contain;
+    }
+
+    .logos-dir {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      min-width: 0;
+    }
+    .logos-dir img {
+      height: clamp(38px, 5.2vh, 60px);
+      width: auto;
+      object-fit: contain;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: clamp(0.76rem, 0.96vw, 1rem);
+      font-weight: 800;
+      background: rgba(43, 122, 107, 0.14);
+      border: 1px solid rgba(43, 122, 107, 0.35);
+      color: var(--ok);
+      white-space: nowrap;
+    }
+    .status-pill.offline { background: rgba(184, 107, 0, 0.15); border-color: rgba(184, 107, 0, 0.45); color: var(--warn); }
+    .status-pill.erro { background: rgba(184, 50, 39, 0.15); border-color: rgba(184, 50, 39, 0.45); color: var(--err); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+
+    /* Total geral compacto mais para cima */
+    .hero {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.2vh 2.2vw;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 2.2vw;
+      position: relative;
+      box-shadow: 0 8px 24px rgba(109, 38, 11, 0.06);
+    }
+
+    .hero-kicker {
+      font-size: clamp(0.74rem, 0.95vw, 1rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--marrom);
+    }
+    .hero-valor-linha { display: flex; align-items: baseline; gap: 10px; }
+    .hero-valor {
+      font-size: clamp(2.2rem, 4.4vw, 4.5rem);
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--laranja);
+    }
+    .hero-unid { font-size: clamp(1.1rem, 1.8vw, 1.9rem); font-weight: 800; color: var(--marrom); }
+    .hero-sub { font-size: clamp(0.8rem, 1.05vw, 1.1rem); color: var(--mutado); font-variant-numeric: tabular-nums; }
+
+    .meta-box { width: min(32vw, 420px); display: flex; flex-direction: column; gap: 6px; }
+    .meta-topo { display: flex; justify-content: space-between; font-size: clamp(0.8rem, 1vw, 1.05rem); font-weight: 800; color: var(--mutado); }
+    .meta-topo strong { color: var(--marrom); }
+    .badge-meta { display: none; padding: 2px 8px; border-radius: 999px; background: var(--petroleo); color: #fff; font-size: 0.72em; margin-left: 6px; }
+    .badge-meta.ativo { display: inline-block; }
+    .barra-trilha { height: 12px; border-radius: 999px; background: rgba(109, 38, 11, 0.12); overflow: hidden; }
+    .barra-preenchimento { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--terracota), var(--laranja), var(--petroleo)); transition: width 0.8s ease; }
+
+    .delta-toast {
+      position: absolute; top: -14px; right: 20px;
+      padding: 5px 14px; border-radius: 999px;
+      background: var(--petroleo-escuro); color: #fff; font-weight: 800; font-size: 0.95rem;
+      opacity: 0; transform: translateY(6px); transition: all 0.3s ease;
+    }
+    .delta-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Seção Materiais */
+    .sec-label {
+      font-size: clamp(0.76rem, 0.96vw, 1rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--marrom);
+      margin-bottom: 0.6vh;
+    }
+
+    .materiais-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.1vw;
+      height: calc(100% - 2.6vh);
+    }
+
+    .mat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--laranja);
+      border-radius: 16px;
+      padding: 1.2vh 1.1vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+    .mat-card[data-cat="METAL"] { border-top-color: var(--petroleo); }
+    .mat-card[data-cat="VIDRO"] { border-top-color: var(--petroleo-escuro); }
+    .mat-card[data-cat="PAPEL"] { border-top-color: var(--marrom); }
+
+    .mat-icone-box {
+      width: clamp(50px, 8.2vh, 88px);
+      height: clamp(50px, 8.2vh, 88px);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+    .mat-icone-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .mat-icone-box svg {
+      width: 72%;
+      height: 72%;
+    }
+    .mat-icone-box.tem-img svg { display: none; }
+
+    .mat-nome { font-size: clamp(0.86rem, 1.12vw, 1.18rem); font-weight: 800; color: var(--texto); }
+    .mat-valor { font-size: clamp(1.35rem, 2.35vw, 2.5rem); font-weight: 900; color: var(--marrom); font-variant-numeric: tabular-nums; }
+    .mat-pct { font-size: clamp(0.74rem, 0.92vw, 0.96rem); color: var(--mutado); font-weight: 700; }
+
+    /* Seção Centrais (sempre 4 em linha no desktop) */
+    .centrais-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1vw;
+    }
+
+    .central-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--petroleo);
+      border-radius: 14px;
+      padding: 1.1vh 1.2vw;
+      position: relative;
+      min-width: 0;
+    }
+    .central-card.lider {
+      border-left-color: var(--laranja);
+      box-shadow: 0 6px 18px rgba(227, 120, 36, 0.14);
+    }
+    .central-rank {
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: var(--terracota);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .central-nome {
+      font-size: clamp(0.82rem, 1.05vw, 1.12rem);
+      font-weight: 800;
+      color: var(--texto);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .central-valor {
+      font-size: clamp(1.35rem, 2.2vw, 2.3rem);
+      font-weight: 900;
+      color: var(--petroleo-escuro);
+      font-variant-numeric: tabular-nums;
+    }
+    .central-tempo {
+      font-size: clamp(0.7rem, 0.86vw, 0.88rem);
+      color: var(--mutado);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .central-tempo.atrasado { color: var(--warn); font-weight: 800; }
+
+    /* Overlay de celebração */
+    .celebracao-overlay {
+      position: fixed; inset: 0; z-index: 80;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 4vw;
+      background: linear-gradient(135deg, rgba(109, 38, 11, 0.96), rgba(44, 88, 99, 0.97));
+      color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+    }
+    .celebracao-overlay.ativo { opacity: 1; }
+    .celebracao-tag { font-size: clamp(1.1rem, 2vw, 2rem); font-weight: 800; letter-spacing: 0.14em; }
+    .celebracao-titulo { font-size: clamp(3rem, 7vw, 7rem); font-weight: 900; margin: 1.5vh 0; }
+    .celebracao-sub { font-size: clamp(1.2rem, 2.1vw, 2.1rem); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="bg-rosaceas" aria-hidden="true">
+    <div class="rosacea r1"></div>
+    <div class="rosacea r2"></div>
+    <div class="rosacea r3"></div>
+  </div>
+  <div class="faixa-topo"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="celebracao-overlay" class="celebracao-overlay">
+    <div id="celebracao-tag" class="celebracao-tag">MARCO ALCANÇADO</div>
+    <div id="celebracao-titulo" class="celebracao-titulo">1 TONELADA!</div>
+    <div id="celebracao-sub" class="celebracao-sub">Réveillon de Todos 2027 • Fortaleza</div>
+  </div>
+
+  <div class="layout">
+    <header>
+      <div class="logos-esq">
+        <img src="assets/logo-fortaleza.png" alt="Fortaleza Réveillon 2027" onerror="this.style.display='none'">
+      </div>
+      <div id="status-pill" class="status-pill">
+        <span class="dot"></span>
+        <span id="status-texto">Conectando...</span>
+      </div>
+      <div class="logos-dir">
+        <img src="assets/logo-reciclo.png" alt="re·ciclo" onerror="this.style.display='none'">
+      </div>
+    </header>
+
+    <section class="hero">
+      <div id="delta-toast" class="delta-toast">+0 kg</div>
+      <div>
+        <div class="hero-kicker">Total Coletado • Réveillon de Todos 2027</div>
+        <div class="hero-valor-linha">
+          <span id="valor-principal" class="hero-valor">0</span>
+          <span id="unidade-principal" class="hero-unid">kg</span>
+        </div>
+        <div id="sub-total" class="hero-sub">Aguardando leitura...</div>
+      </div>
+      <div class="meta-box">
+        <div class="meta-topo">
+          <span>Meta <span id="badge-meta" class="badge-meta">Atingida!</span></span>
+          <span id="meta-texto"><strong>0%</strong></span>
+        </div>
+        <div class="barra-trilha">
+          <div id="barra-preenchimento" class="barra-preenchimento"></div>
+        </div>
+      </div>
+    </section>
+
+    <section style="min-height:0;display:flex;flex-direction:column;">
+      <div class="sec-label">Total Coletado por Material</div>
+      <div id="materiais-grid" class="materiais-grid"></div>
+    </section>
+
+    <section>
+      <div class="sec-label">Total Coletado por Central (ranking em tempo real)</div>
+      <div id="centrais-grid" class="centrais-grid"></div>
+    </section>
+  </div>
+
+  <script>
+    const APP_CONFIG = {
+      API_URL: 'https://script.google.com/macros/s/AKfycbxefhBmY7oUFlMs1Wt7p3xmqRJpmIqTZsnm3Ub74HM3h5qGL5vcL3Mmi5q7OG8teThs-g/exec',
+      POLL_INTERVAL_MS: 10000,
+      FETCH_TIMEOUT_MS: 8000,
+      ATRASO_CENTRAL_MIN: 30,
+      STORAGE_KEY_DATA: 'reciclometro_rv27_v2',
+      STORAGE_KEY_MARCO: 'reciclometro_rv27_marco_v2',
+      STORAGE_KEY_META: 'reciclometro_rv27_meta_v2'
+    };
+
+    // Ordem de desempate (e exclusão da Central 3)
+    const PRIORIDADE_CENTRAIS = [
+      'Praia de Iracema - Central 1',
+      'Praia de Iracema - Central 2',
+      'Castelão',
+      'Conj. Esperança'
+    ];
+
+    const MATERIAIS = [
+      { key: 'PAPEL', label: 'Papel e Papelão', img: 'assets/mat-papel.png', aliases: ['PAPEL', 'PAPEL E PAPELÃO', 'PAPELAO', 'PAPELÃO'] },
+      { key: 'PLASTICO', label: 'Plástico', img: 'assets/mat-plastico.png', aliases: ['PLASTICO', 'PLÁSTICO', 'PET', 'FILME'] },
+      { key: 'METAL', label: 'Metal', img: 'assets/mat-metal.png', aliases: ['METAL', 'ALUMINIO', 'ALUMÍNIO', 'ALUMÍNIO LATINHA', 'ALUMINIO LATINHA'] },
+      { key: 'VIDRO', label: 'Vidro', img: 'assets/mat-vidro.png', aliases: ['VIDRO'] }
+    ];
+
+    const SVG_ICONES = {
+      PAPEL: `<svg viewBox="0 0 64 64" fill="none"><rect x="12" y="10" width="40" height="44" rx="5" fill="#e37824" fill-opacity=".2" stroke="#6d260b" stroke-width="3"/><path d="M22 24h20M22 34h20M22 44h12" stroke="#6d260b" stroke-width="3" stroke-linecap="round"/></svg>`,
+      PLASTICO: `<svg viewBox="0 0 64 64" fill="none"><path d="M26 10h12v7l6 8v25a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V25l6-8v-7Z" fill="#e37824" fill-opacity=".22" stroke="#b84a14" stroke-width="3"/></svg>`,
+      METAL: `<svg viewBox="0 0 64 64" fill="none"><rect x="18" y="12" width="28" height="40" rx="6" fill="#4c8695" fill-opacity=".22" stroke="#2c5863" stroke-width="3"/><path d="M18 22h28M18 42h28" stroke="#2c5863" stroke-width="3"/></svg>`,
+      VIDRO: `<svg viewBox="0 0 64 64" fill="none"><path d="M25 10h14v9l5 9v22a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V28l5-9v-9Z" fill="#4c8695" fill-opacity=".18" stroke="#2c5863" stroke-width="3"/><path d="M28 32v14" stroke="#4c8695" stroke-width="3" stroke-linecap="round"/></svg>`
+    };
+
+    let estadoAtual = null, valorExibidoKg = 0, animFrameId = null, toastTimer = null, celebracaoTimer = null;
+    let primeiraCargaRedeFeita = false, clockOffsetMs = 0, marcoPendente = null, metaPendente = false;
+
+    const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+    const fmtDec = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtKg = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+    function agoraServidorMs() { return Date.now() - clockOffsetMs; }
+    function formatarPrincipal(kg) {
+      return kg >= 1000 ? { numero: fmtDec.format(kg / 1000), unidade: 't' } : { numero: fmtInt.format(Math.round(kg)), unidade: 'kg' };
+    }
+    function formatarMarco(kg) {
+      if (kg >= 1000 && kg % 1000 === 0) return (kg / 1000) === 1 ? '1 TONELADA!' : `${fmtInt.format(kg / 1000)} TONELADAS!`;
+      return kg >= 1000 ? `${fmtDec.format(kg / 1000)} TONELADAS!` : `${fmtInt.format(kg)} KG!`;
+    }
+    function formatarHora(iso) {
+      if (!iso) return '--:--';
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function nomeCurto(n) { return String(n).replace(/^Praia de Iracema\s*-\s*/i, 'P. Iracema • '); }
+
+    function filtrarEOrdenarCentrais(lista) {
+      const limpas = (lista || []).filter(c => !/central\s*3/i.test(String(c.nome || '')));
+      return limpas.sort((a, b) => {
+        const diff = (Number(b.totalKg) || 0) - (Number(a.totalKg) || 0);
+        if (Math.abs(diff) > 0.01) return diff;
+        const ia = PRIORIDADE_CENTRAIS.indexOf(a.nome);
+        const ib = PRIORIDADE_CENTRAIS.indexOf(b.nome);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+    }
+
+    function animarNumero(destinoKg) {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const origem = valorExibidoKg, diff = destinoKg - origem;
+      if (Math.abs(diff) < 0.05) {
+        valorExibidoKg = destinoKg;
+        const f = formatarPrincipal(destinoKg);
+        document.getElementById('valor-principal').textContent = f.numero;
+        document.getElementById('unidade-principal').textContent = f.unidade;
+        return;
+      }
+      const t0 = performance.now(), dur = 800;
+      function step(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const cur = origem + diff * (1 - Math.pow(1 - p, 3));
+        valorExibidoKg = cur;
+        const f = formatarPrincipal(cur);
+        document.getElementById('valor-principal').textContent = f.numero;
+        document.getElementById('unidade-principal').textContent = f.unidade;
+        if (p < 1) animFrameId = requestAnimationFrame(step);
+        else valorExibidoKg = destinoKg;
+      }
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function renderMateriais(porCategoria, totalGeralKg) {
+      const totais = { PAPEL: 0, PLASTICO: 0, METAL: 0, VIDRO: 0 };
+      Object.entries(porCategoria || {}).forEach(([k, v]) => {
+        const up = String(k || '').trim().toUpperCase();
+        const m = MATERIAIS.find(x => x.aliases.includes(up));
+        if (m) totais[m.key] += Number(v) || 0;
+      });
+
+      document.getElementById('materiais-grid').innerHTML = MATERIAIS.map(m => {
+        const kg = totais[m.key];
+        const f = formatarPrincipal(kg);
+        const pct = totalGeralKg > 0 ? ((kg / totalGeralKg) * 100).toFixed(1).replace('.', ',') : '0,0';
+        return `
+          <div class="mat-card" data-cat="${m.key}">
+            <div class="mat-icone-box" id="box-${m.key}">
+              ${SVG_ICONES[m.key]}
+              <img src="${m.img}" alt="${esc(m.label)}"
+                   onload="this.parentElement.classList.add('tem-img')"
+                   onerror="this.remove()">
+            </div>
+            <div class="mat-nome">${esc(m.label)}</div>
+            <div class="mat-valor">${f.numero} ${f.unidade}</div>
+            <div class="mat-pct">${pct}% do total</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCentrais(centrais) {
+      const agoraMs = agoraServidorMs();
+      const ordenadas = filtrarEOrdenarCentrais(centrais);
+      const grid = document.getElementById('centrais-grid');
+      grid.style.gridTemplateColumns = `repeat(${Math.max(1, ordenadas.length)}, minmax(0, 1fr))`;
+
+      grid.innerHTML = ordenadas.map((c, idx) => {
+        const f = formatarPrincipal(c.totalKg || 0);
+        let tempo = 'Sem envios ainda', atrasado = false;
+        if (c.ultimoEnvioISO) {
+          const diffMin = Math.max(0, Math.floor((agoraMs - new Date(c.ultimoEnvioISO).getTime()) / 60000));
+          const hora = formatarHora(c.ultimoEnvioISO);
+          tempo = diffMin <= 1 ? `Agora (${hora})` : `${hora} (há ${diffMin} min)`;
+          if (diffMin >= APP_CONFIG.ATRASO_CENTRAL_MIN) atrasado = true;
+        }
+        return `
+          <div class="central-card ${idx === 0 && (c.totalKg || 0) > 0 ? 'lider' : ''}" title="${esc(c.nome)}">
+            <div class="central-rank">#${idx + 1} em produção</div>
+            <div class="central-nome">${esc(nomeCurto(c.nome))}</div>
+            <div class="central-valor">${f.numero} ${f.unidade}</div>
+            <div class="central-tempo ${atrasado ? 'atrasado' : ''}">${tempo}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function mostrarDelta(delta) {
+      if (delta <= 0) return;
+      const el = document.getElementById('delta-toast');
+      el.textContent = `+${fmtKg.format(delta)} kg`;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    function mostrarCelebracao(tag, titulo, sub, durMs) {
+      const ov = document.getElementById('celebracao-overlay');
+      document.getElementById('celebracao-tag').textContent = tag;
+      document.getElementById('celebracao-titulo').textContent = titulo;
+      document.getElementById('celebracao-sub').textContent = sub;
+      ov.classList.add('ativo');
+      dispararConfete(220);
+      clearTimeout(celebracaoTimer);
+      celebracaoTimer = setTimeout(() => ov.classList.remove('ativo'), durMs);
+    }
+
+    function renderEstado(dados, isCache) {
+      const prev = estadoAtual ? estadoAtual.totalGeralKg : null;
+      const total = Number(dados.totalGeralKg) || 0;
+      const meta = Number(dados.metaKg) || 10000;
+      const marco = Number(dados.marcoKg) || 1000;
+
+      animarNumero(total);
+      document.getElementById('sub-total').textContent = total >= meta
+        ? `${fmtKg.format(total)} kg — meta superada!`
+        : `${fmtKg.format(total)} kg acumulados • Faltam ${fmtKg.format(Math.max(0, meta - total))} kg`;
+
+      const pct = Math.min(100, Math.max(0, (total / meta) * 100));
+      document.getElementById('barra-preenchimento').style.width = `${pct.toFixed(1)}%`;
+      const mf = formatarPrincipal(meta);
+      document.getElementById('meta-texto').innerHTML = `<strong>${pct.toFixed(1).replace('.', ',')}%</strong> / ${mf.numero} ${mf.unidade}`;
+      document.getElementById('badge-meta').classList.toggle('ativo', total >= meta);
+
+      renderMateriais(dados.porCategoria, total);
+      renderCentrais(dados.centrais || []);
+
+      if (!isCache) {
+        const marcoAtual = Math.floor(total / marco);
+        let ultimoMarco = Number(localStorage.getItem(APP_CONFIG.STORAGE_KEY_MARCO) || '0');
+        const metaCelebrada = localStorage.getItem(APP_CONFIG.STORAGE_KEY_META) === '1';
+
+        if (!primeiraCargaRedeFeita) {
+          localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual));
+          localStorage.setItem(APP_CONFIG.STORAGE_KEY_META, total >= meta ? '1' : '0');
+        } else {
+          if (prev !== null && (total - prev) > 0.05) mostrarDelta(total - prev);
+          if (marcoAtual < ultimoMarco) {
+            ultimoMarco = marcoAtual;
+            localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual));
+          }
+          if (total >= meta && !metaCelebrada) {
+            if (metaPendente) {
+              localStorage.setItem(APP_CONFIG.STORAGE_KEY_META, '1');
+              localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual));
+              metaPendente = false;
+              mostrarCelebracao('META ATINGIDA!', `CHEGAMOS A ${formatarMarco(meta)}`, `${fmtKg.format(total)} kg separados`, 13000);
+            } else metaPendente = true;
+          } else {
+            metaPendente = false;
+            if (marcoAtual > ultimoMarco && marcoAtual > 0) {
+              if (marcoPendente !== null && marcoAtual >= marcoPendente) {
+                localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual));
+                marcoPendente = null;
+                mostrarCelebracao('MARCO ALCANÇADO!', formatarMarco(marcoAtual * marco), 'Réveillon de Todos 2027', 7500);
+              } else marcoPendente = marcoAtual;
+            } else marcoPendente = null;
+          }
+        }
+      }
+      estadoAtual = dados;
+    }
+
+    function setStatus(tipo, msg) {
+      const pill = document.getElementById('status-pill');
+      pill.className = `status-pill ${tipo === 'online' ? '' : tipo}`;
+      document.getElementById('status-texto').textContent = msg;
+    }
+
+    async function buscarDados() {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), APP_CONFIG.FETCH_TIMEOUT_MS);
+      let json;
+      try {
+        const sep = APP_CONFIG.API_URL.includes('?') ? '&' : '?';
+        const r = await fetch(`${APP_CONFIG.API_URL}${sep}_t=${Date.now()}`, { signal: ctrl.signal, cache: 'no-store' });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        json = await r.json();
+      } catch (_) {
+        const ref = estadoAtual ? estadoAtual.geradoEmISO : null;
+        setStatus('offline', ref ? `SEM CONEXÃO • ${formatarHora(ref)}` : 'SEM CONEXÃO');
+        if (estadoAtual) renderCentrais(estadoAtual.centrais || []);
+        clearTimeout(timer);
+        setTimeout(buscarDados, APP_CONFIG.POLL_INTERVAL_MS);
+        return;
+      } finally { clearTimeout(timer); }
+
+      if (!json || !json.ok) {
+        setStatus('erro', `PLANILHA • ${(json && json.erro) || 'Erro'}`);
+        setTimeout(buscarDados, APP_CONFIG.POLL_INTERVAL_MS);
+        return;
+      }
+
+      try {
+        if (json.geradoEmISO) {
+          const srv = new Date(json.geradoEmISO).getTime();
+          if (!isNaN(srv)) clockOffsetMs = Date.now() - srv;
+        }
+        localStorage.setItem(APP_CONFIG.STORAGE_KEY_DATA, JSON.stringify(json));
+        renderEstado(json, false);
+        primeiraCargaRedeFeita = true;
+        setStatus('online', `AO VIVO • ${formatarHora(json.geradoEmISO)}`);
+      } catch (_) {
+        setStatus('erro', 'ERRO NA TELA');
+      } finally {
+        setTimeout(buscarDados, APP_CONFIG.POLL_INTERVAL_MS);
+      }
+    }
+
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let parts = [], animConf = false;
+    function resizeC() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeC); resizeC();
+    function dispararConfete(qtd = 140) {
+      const cores = ['#6d260b', '#e37824', '#c89d7c', '#4c8695', '#ffd166'];
+      for (let i = 0; i < qtd; i++) {
+        parts.push({ x: Math.random()*canvas.width, y: -20-Math.random()*canvas.height*0.4, w: 8+Math.random()*8, h: 5+Math.random()*6, vx: (Math.random()-0.5)*4, vy: 3+Math.random()*5, rot: Math.random()*6.28, vrot: (Math.random()-0.5)*0.2, cor: cores[i%cores.length] });
+      }
+      if (!animConf) { animConf = true; loopC(); }
+    }
+    function loopC() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      parts = parts.filter(p => p.y < canvas.height + 30);
+      parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.rot += p.vrot; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.cor; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore(); });
+      if (parts.length) requestAnimationFrame(loopC); else animConf = false;
+    }
+
+    async function wake() { if ('wakeLock' in navigator) { try { await navigator.wakeLock.request('screen'); } catch (_) {} } }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+
+    (function init() {
+      wake();
+      const raw = localStorage.getItem(APP_CONFIG.STORAGE_KEY_DATA);
+      if (raw) {
+        try { const d = JSON.parse(raw); renderEstado(d, true); setStatus('offline', `CACHE • ${formatarHora(d.geradoEmISO)}`); } catch (_) {}
+      }
+      buscarDados();
+    })();
+  </script>
+</body>
+</html>
