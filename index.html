@@ -158,7 +158,6 @@
     .status-btn.spinning { animation: spinBtn 0.8s linear infinite; pointer-events: none; }
     @keyframes spinBtn { to { transform: rotate(360deg); } }
 
-    /* Overlay de celebração com fogos.png + emojis */
     .celebracao-overlay {
       position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 4vw; overflow: hidden;
@@ -180,13 +179,9 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    #fogos-layer {
-      position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden;
-    }
+    #fogos-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
     .fogo-png {
-      position: absolute;
-      transform: translate(-50%, -50%) scale(0.2);
-      opacity: 0;
+      position: absolute; transform: translate(-50%, -50%) scale(0.2); opacity: 0;
       animation: estouroPng 2.4s ease-out infinite;
     }
     @keyframes estouroPng {
@@ -196,9 +191,7 @@
       100% { transform: translate(-50%, -50%) scale(1.28) rotate(22deg); opacity: 0; }
     }
     .fogo-emoji {
-      position: absolute;
-      transform: translate(-50%, -50%) scale(0.4);
-      opacity: 0;
+      position: absolute; transform: translate(-50%, -50%) scale(0.4); opacity: 0;
       animation: estouroEmoji 2.2s ease-out infinite;
     }
     @keyframes estouroEmoji {
@@ -295,10 +288,11 @@
   <script>
     const APP_CONFIG = {
       API_URL: 'https://script.google.com/macros/s/AKfycbxefhBmY7oUFlMs1Wt7p3xmqRJpmIqTZsnm3Ub74HM3h5qGL5vcL3Mmi5q7OG8teThs-g/exec',
-      POLL_INTERVAL_MS: 10000,
+      POLL_INTERVAL_MS: 8000,
       FETCH_TIMEOUT_MS: 9000,
       FALHAS_PARA_OFFLINE: 3,
       ATRASO_CENTRAL_MIN: 30,
+      REPETIR_MARCO_MS: 5 * 60 * 1000,
       STORAGE_KEY_DATA: 'reciclometro_rv27_v8',
       STORAGE_KEY_MARCO: 'reciclometro_rv27_marco_v8',
       STORAGE_KEY_META: 'reciclometro_rv27_meta_v8',
@@ -431,8 +425,7 @@
       const payload = JSON.stringify({ acao: 'salvarLayout', layout: layoutState });
       try {
         await fetch(APP_CONFIG.API_URL, {
-          method: 'POST',
-          mode: 'no-cors',
+          method: 'POST', mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: payload
         });
@@ -451,6 +444,7 @@
     let estadoAtual = null, valorExibidoKg = 0, animFrameId = null, toastTimer = null, celebracaoTimer = null;
     let primeiraCargaRedeFeita = false, clockOffsetMs = 0, marcoPendente = null, metaPendente = false;
     let falhasConsecutivas = 0, pollTimer = null, buscandoAgora = false;
+    let ultimoMarcoExibido = 0, ultimoRepeticaoMs = 0;
 
     const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
     const fmtDec = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -533,7 +527,6 @@
     function montarFogos() {
       const layer = document.getElementById('fogos-layer');
       layer.innerHTML = '';
-      // Explosões da imagem assets/fogos.png
       const posPng = [
         { x: 14, y: 24, s: 210, d: 0.0 },
         { x: 86, y: 22, s: 230, d: 0.4 },
@@ -543,34 +536,23 @@
       ];
       posPng.forEach(p => {
         const img = document.createElement('img');
-        img.src = 'assets/fogos.png';
-        img.className = 'fogo-png';
-        img.style.left = `${p.x}%`;
-        img.style.top = `${p.y}%`;
-        img.style.width = `${p.s}px`;
-        img.style.animationDelay = `${p.d}s`;
-        img.onerror = () => img.remove();
+        img.src = 'assets/fogos.png'; img.className = 'fogo-png';
+        img.style.left = `${p.x}%`; img.style.top = `${p.y}%`; img.style.width = `${p.s}px`;
+        img.style.animationDelay = `${p.d}s`; img.onerror = () => img.remove();
         layer.appendChild(img);
       });
 
-      // Emojis de fogos e brilhos misturados
       const emojis = ['🎆', '🎇', '✨', '🎉', '🎆', '🎇', '✨'];
       const posEmoji = [
-        { x: 8,  y: 52, fs: 52, d: 0.2 },
-        { x: 92, y: 50, fs: 54, d: 0.7 },
-        { x: 32, y: 14, fs: 42, d: 1.0 },
-        { x: 68, y: 16, fs: 46, d: 0.3 },
-        { x: 35, y: 86, fs: 44, d: 1.3 },
-        { x: 66, y: 84, fs: 48, d: 0.5 },
+        { x: 8,  y: 52, fs: 52, d: 0.2 }, { x: 92, y: 50, fs: 54, d: 0.7 },
+        { x: 32, y: 14, fs: 42, d: 1.0 }, { x: 68, y: 16, fs: 46, d: 0.3 },
+        { x: 35, y: 86, fs: 44, d: 1.3 }, { x: 66, y: 84, fs: 48, d: 0.5 },
         { x: 16, y: 38, fs: 36, d: 1.6 }
       ];
       posEmoji.forEach((p, i) => {
         const sp = document.createElement('span');
-        sp.className = 'fogo-emoji';
-        sp.textContent = emojis[i % emojis.length];
-        sp.style.left = `${p.x}%`;
-        sp.style.top = `${p.y}%`;
-        sp.style.fontSize = `${p.fs}px`;
+        sp.className = 'fogo-emoji'; sp.textContent = emojis[i % emojis.length];
+        sp.style.left = `${p.x}%`; sp.style.top = `${p.y}%`; sp.style.fontSize = `${p.fs}px`;
         sp.style.animationDelay = `${p.d}s`;
         layer.appendChild(sp);
       });
@@ -592,6 +574,23 @@
     document.getElementById('btn-test-fogos').addEventListener('click', () => {
       mostrarCelebracao('🎆 MARCO ALCANÇADO 🎆', 'BATEMOS 1 TONELADA!', 'Réveillon de Todos 2027 • Fortaleza ✨', 7500);
     });
+
+    function verificarRepeticaoMarco(total, meta, marco) {
+      const marcoAtual = Math.floor(total / marco);
+      if (marcoAtual < 1 && total < meta) return;
+      if (document.getElementById('celebracao-overlay').classList.contains('ativo')) return;
+
+      const agora = Date.now();
+      if (ultimoRepeticaoMs === 0) { ultimoRepeticaoMs = agora; return; }
+      if (agora - ultimoRepeticaoMs >= APP_CONFIG.REPETIR_MARCO_MS) {
+        ultimoRepeticaoMs = agora;
+        if (total >= meta) {
+          mostrarCelebracao('🎆 META ATINGIDA! 🎆', `BATEMOS ${formatarMarco(meta)}`, `${fmtKg.format(total)} kg separados • Réveillon de Todos 2027 ✨`, 7500);
+        } else {
+          mostrarCelebracao('🎆 MARCO ATIVO 🎆', `BATEMOS ${formatarMarco(marcoAtual * marco)}`, 'Seguimos rumo à meta • Réveillon de Todos 2027 ✨', 7500);
+        }
+      }
+    }
 
     function renderEstado(dados, isCache) {
       if (dados.layoutGlobal && !document.body.classList.contains('edit-mode')) {
@@ -617,6 +616,8 @@
         if (!primeiraCargaRedeFeita) {
           localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual));
           localStorage.setItem(APP_CONFIG.STORAGE_KEY_META, total >= meta ? '1' : '0');
+          ultimoMarcoExibido = marcoAtual;
+          if (marcoAtual >= 1 || total >= meta) ultimoRepeticaoMs = Date.now();
         } else {
           if (prev !== null && (total - prev) > 0.05) mostrarDelta(total - prev);
           if (marcoAtual < ultimoMarco) { ultimoMarco = marcoAtual; localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual)); }
@@ -624,7 +625,7 @@
             if (metaPendente) {
               localStorage.setItem(APP_CONFIG.STORAGE_KEY_META, '1');
               localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual));
-              metaPendente = false;
+              metaPendente = false; ultimoMarcoExibido = marcoAtual; ultimoRepeticaoMs = Date.now();
               mostrarCelebracao('🎆 META ATINGIDA! 🎆', `BATEMOS ${formatarMarco(meta)}`, `${fmtKg.format(total)} kg separados ✨`, 13000);
             } else metaPendente = true;
           } else {
@@ -632,11 +633,13 @@
             if (marcoAtual > ultimoMarco && marcoAtual > 0) {
               if (marcoPendente !== null && marcoAtual >= marcoPendente) {
                 localStorage.setItem(APP_CONFIG.STORAGE_KEY_MARCO, String(marcoAtual));
-                marcoPendente = null;
+                marcoPendente = null; ultimoMarcoExibido = marcoAtual; ultimoRepeticaoMs = Date.now();
                 mostrarCelebracao('🎆 MARCO ALCANÇADO! 🎆', `BATEMOS ${formatarMarco(marcoAtual * marco)}`, 'Réveillon de Todos 2027 • Fortaleza ✨', 8500);
               } else marcoPendente = marcoAtual;
             } else marcoPendente = null;
           }
+          if (marcoAtual > ultimoMarcoExibido) { ultimoMarcoExibido = marcoAtual; ultimoRepeticaoMs = Date.now(); }
+          verificarRepeticaoMarco(total, meta, marco);
         }
       }
       estadoAtual = dados;
@@ -679,6 +682,15 @@
         setStatus('online', `live • ${formatarHora(json.geradoEmISO)}`);
       } catch (_) { setStatus('erro', 'erro tela'); }
     }
+
+    setInterval(() => {
+      if (!estadoAtual || !primeiraCargaRedeFeita) return;
+      verificarRepeticaoMarco(
+        Number(estadoAtual.totalGeralKg) || 0,
+        Number(estadoAtual.metaKg) || 10000,
+        Number(estadoAtual.marcoKg) || 1000
+      );
+    }, 30000);
 
     document.getElementById('btn-atualizar').addEventListener('click', () => buscarDados(true));
 
