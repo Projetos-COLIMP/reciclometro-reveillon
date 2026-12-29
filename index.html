@@ -142,10 +142,10 @@
     #edit-sel-label { color: #ffd166; margin-right: 4px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     .status-corner {
-      position: fixed; right: 14px; bottom: 10px; z-index: 60;
+      position: fixed; right: 14px; bottom: 10px; z-index: 88;
       display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; background: rgba(255, 252, 245, 0.85);
-      border: 1px solid rgba(122, 46, 14, 0.18); color: var(--ok); backdrop-filter: blur(4px); opacity: 0.88;
+      font-size: 11px; font-weight: 700; background: rgba(255, 252, 245, 0.88);
+      border: 1px solid rgba(122, 46, 14, 0.18); color: var(--ok); backdrop-filter: blur(4px); opacity: 0.9;
     }
     .status-corner.offline { color: var(--warn); border-color: rgba(184, 107, 0, 0.35); }
     .status-corner.erro { color: var(--err); border-color: rgba(184, 50, 39, 0.38); }
@@ -158,6 +158,29 @@
     .status-btn.spinning { animation: spinBtn 0.8s linear infinite; pointer-events: none; }
     @keyframes spinBtn { to { transform: rotate(360deg); } }
 
+    /* Overlay do Modo Apresentação (Slides institucionais) */
+    #slide-overlay {
+      position: fixed; inset: 0; z-index: 82;
+      background: var(--bg-cream);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.6s ease;
+      cursor: pointer;
+    }
+    #slide-overlay.ativo { opacity: 1; pointer-events: auto; }
+    #slide-img {
+      width: 100vw; height: 100vh;
+      object-fit: contain;
+      display: block;
+    }
+    #slide-progress {
+      position: fixed; left: 0; bottom: 0; height: 4px; width: 0%;
+      background: linear-gradient(90deg, var(--terracota), var(--laranja), var(--petroleo));
+      transition: width linear;
+      z-index: 83;
+    }
+
+    /* Overlay de celebração (acima dos slides!) */
     .celebracao-overlay {
       position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 4vw; overflow: hidden;
@@ -211,6 +234,13 @@
   <canvas id="confetti-canvas"></canvas>
   <div id="delta-toast" class="delta-toast">+0 kg</div>
 
+  <!-- Camada de slides do Modo Apresentação (clique volta para o Reciclômetro) -->
+  <div id="slide-overlay" title="Clique para voltar ao Reciclômetro">
+    <img id="slide-img" alt="Slide informativo">
+    <div id="slide-progress"></div>
+  </div>
+
+  <!-- Camada de celebração -->
   <div id="celebracao-overlay" class="celebracao-overlay" onclick="this.classList.remove('ativo')">
     <div id="fogos-layer" aria-hidden="true"></div>
     <div class="celebracao-conteudo">
@@ -280,7 +310,8 @@
   <div id="status-corner" class="status-corner" title="Status da sincronização">
     <span class="status-dot"></span>
     <span id="status-texto">sync...</span>
-    <button id="btn-test-fogos" class="status-btn" type="button" title="Testar animação de fogos (1 tonelada)">🎆</button>
+    <button id="btn-apresentacao" class="status-btn" type="button" title="Modo Apresentação (alternar com slides)">▶</button>
+    <button id="btn-test-fogos" class="status-btn" type="button" title="Testar animação de fogos">🎆</button>
     <button id="btn-atualizar" class="status-btn" type="button" title="Atualizar dados agora">↻</button>
     <button id="btn-editar" class="status-btn" type="button" title="Editar layout">✎</button>
   </div>
@@ -288,15 +319,29 @@
   <script>
     const APP_CONFIG = {
       API_URL: 'https://script.google.com/macros/s/AKfycbxefhBmY7oUFlMs1Wt7p3xmqRJpmIqTZsnm3Ub74HM3h5qGL5vcL3Mmi5q7OG8teThs-g/exec',
-      POLL_INTERVAL_MS: 8000,
+      POLL_INTERVAL_MS: 25000,          // 25s para economizar 4G/5G
       FETCH_TIMEOUT_MS: 9000,
       FALHAS_PARA_OFFLINE: 3,
       ATRASO_CENTRAL_MIN: 30,
-      REPETIR_MARCO_MS: 5 * 60 * 1000,
+      REPETIR_MARCO_MS: 5 * 60 * 1000,  // Lembrete de marco a cada 5 min
       STORAGE_KEY_DATA: 'reciclometro_rv27_v8',
       STORAGE_KEY_MARCO: 'reciclometro_rv27_marco_v8',
       STORAGE_KEY_META: 'reciclometro_rv27_meta_v8',
-      STORAGE_KEY_LAYOUT: 'reciclometro_rv27_layout_v8'
+      STORAGE_KEY_LAYOUT: 'reciclometro_rv27_layout_v8',
+      STORAGE_KEY_PRES: 'reciclometro_rv27_pres_v1'
+    };
+
+    // Configuração do Modo Apresentação (arquivos locais em slides/)
+    const SLIDES_CONFIG = {
+      TEMPO_NO_RECICLOMETRO_MS: 60000,  // 60s mostrando o Reciclômetro
+      TEMPO_POR_SLIDE_MS: 12000,        // 12s em cada slide
+      SLIDES_POR_CICLO: 2,              // Exibe 2 slides e volta pro Reciclômetro
+      LISTA_CANDIDATOS: [
+        'slides/slide1.jpg', 'slides/slide2.jpg', 'slides/slide3.jpg',
+        'slides/slide4.jpg', 'slides/slide5.jpg', 'slides/slide6.jpg',
+        'slides/slide7.jpg', 'slides/slide8.jpg', 'slides/slide9.jpg',
+        'slides/slide10.jpg'
+      ]
     };
 
     const DEFAULT_LAYOUT = {
@@ -329,6 +374,124 @@
       VIDRO: `<svg viewBox="0 0 64 64" fill="none"><path d="M25 10h14v9l5 9v22a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V28l5-9v-9Z" fill="#4c8695" fill-opacity=".18" stroke="#2c5863" stroke-width="3"/><path d="M28 32v14" stroke="#4c8695" stroke-width="3" stroke-linecap="round"/></svg>`
     };
 
+    /* ================= MODO APRESENTAÇÃO (SLIDES) ================= */
+    let slidesDisponiveis = [];
+    let presAtivo = false;
+    let presTimer = null;
+    let slideIdx = 0;
+    let slidesExibidosNoCiclo = 0;
+
+    function detectarSlides() {
+      slidesDisponiveis = [];
+      return Promise.all(SLIDES_CONFIG.LISTA_CANDIDATOS.map(src => new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => { slidesDisponiveis.push(src); resolve(); };
+        img.onerror = () => resolve();
+        img.src = src;
+      }))).then(() => {
+        slidesDisponiveis.sort((a, b) => {
+          const na = parseInt((a.match(/\d+/) || [0])[0], 10);
+          const nb = parseInt((b.match(/\d+/) || [0])[0], 10);
+          return na - nb;
+        });
+      });
+    }
+
+    function esconderSlide() {
+      document.getElementById('slide-overlay').classList.remove('ativo');
+      const bar = document.getElementById('slide-progress');
+      bar.style.transition = 'none';
+      bar.style.width = '0%';
+    }
+
+    function interromperSlideParaReciclometro(reagendarAposMs = null) {
+      clearTimeout(presTimer);
+      esconderSlide();
+      slidesExibidosNoCiclo = 0;
+      if (presAtivo) {
+        const espera = reagendarAposMs !== null ? reagendarAposMs : SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS;
+        presTimer = setTimeout(iniciarCicloSlides, espera);
+      }
+    }
+
+    function mostrarProximoSlide() {
+      if (!presAtivo || slidesDisponiveis.length === 0) { esconderSlide(); return; }
+      if (document.body.classList.contains('edit-mode') || document.getElementById('celebracao-overlay').classList.contains('ativo')) {
+        interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+        return;
+      }
+
+      if (slidesExibidosNoCiclo >= SLIDES_CONFIG.SLIDES_POR_CICLO) {
+        // Volta para o Reciclômetro após exibir o bloco de slides
+        interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+        return;
+      }
+
+      const src = slidesDisponiveis[slideIdx % slidesDisponiveis.length];
+      slideIdx = (slideIdx + 1) % slidesDisponiveis.length;
+      slidesExibidosNoCiclo++;
+
+      const img = document.getElementById('slide-img');
+      const overlay = document.getElementById('slide-overlay');
+      const bar = document.getElementById('slide-progress');
+
+      img.src = src;
+      overlay.classList.add('ativo');
+
+      bar.style.transition = 'none';
+      bar.style.width = '0%';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          bar.style.transition = `width ${SLIDES_CONFIG.TEMPO_POR_SLIDE_MS}ms linear`;
+          bar.style.width = '100%';
+        });
+      });
+
+      clearTimeout(presTimer);
+      presTimer = setTimeout(mostrarProximoSlide, SLIDES_CONFIG.TEMPO_POR_SLIDE_MS);
+    }
+
+    function iniciarCicloSlides() {
+      if (!presAtivo || slidesDisponiveis.length === 0) return;
+      if (document.body.classList.contains('edit-mode') || document.getElementById('celebracao-overlay').classList.contains('ativo')) {
+        presTimer = setTimeout(iniciarCicloSlides, 15000);
+        return;
+      }
+      slidesExibidosNoCiclo = 0;
+      mostrarProximoSlide();
+    }
+
+    async function toggleApresentacao(force) {
+      const novoEstado = typeof force === 'boolean' ? force : !presAtivo;
+      if (novoEstado && slidesDisponiveis.length === 0) {
+        await detectarSlides();
+        if (slidesDisponiveis.length === 0) {
+          alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/slide1.jpg).');
+          return;
+        }
+      }
+      presAtivo = novoEstado;
+      localStorage.setItem(APP_CONFIG.STORAGE_KEY_PRES, presAtivo ? '1' : '0');
+      const btn = document.getElementById('btn-apresentacao');
+      btn.classList.toggle('active', presAtivo);
+      btn.textContent = presAtivo ? '⏸' : '▶';
+      btn.title = presAtivo ? 'Pausar Modo Apresentação' : 'Iniciar Modo Apresentação (alternar com slides)';
+
+      clearTimeout(presTimer);
+      if (presAtivo) {
+        // Aguarda o tempo do Reciclômetro antes do primeiro slide (ou clique de novo se quiser pausar)
+        presTimer = setTimeout(iniciarCicloSlides, SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+      } else {
+        esconderSlide();
+      }
+    }
+
+    document.getElementById('btn-apresentacao').addEventListener('click', () => toggleApresentacao());
+    document.getElementById('slide-overlay').addEventListener('click', () => {
+      interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+    });
+
+    /* ================= LAYOUT EDITÁVEL ================= */
     let layoutState = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
     let selectedId = null;
 
@@ -367,7 +530,8 @@
       const ativo = typeof force === 'boolean' ? force : !document.body.classList.contains('edit-mode');
       document.body.classList.toggle('edit-mode', ativo);
       document.getElementById('btn-editar').classList.toggle('active', ativo);
-      if (!ativo) selecionarWidget(null);
+      if (ativo) interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+      else selecionarWidget(null);
     }
 
     document.querySelectorAll('.widget').forEach(el => {
@@ -441,10 +605,12 @@
       }
     });
 
+    /* ================= DADOS E CELEBRAÇÃO ================= */
     let estadoAtual = null, valorExibidoKg = 0, animFrameId = null, toastTimer = null, celebracaoTimer = null;
     let primeiraCargaRedeFeita = false, clockOffsetMs = 0, marcoPendente = null, metaPendente = false;
     let falhasConsecutivas = 0, pollTimer = null, buscandoAgora = false;
     let ultimoMarcoExibido = 0, ultimoRepeticaoMs = 0;
+    let materiaisMontados = false;
 
     const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
     const fmtDec = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -487,8 +653,6 @@
       }
       animFrameId = requestAnimationFrame(step);
     }
-
-    let materiaisMontados = false;
 
     function renderMateriais(porCategoria, totalGeralKg) {
       const totais = { PAPEL: 0, PLASTICO: 0, METAL: 0, VIDRO: 0 };
@@ -550,10 +714,8 @@
       const layer = document.getElementById('fogos-layer');
       layer.innerHTML = '';
       const posPng = [
-        { x: 14, y: 24, s: 210, d: 0.0 },
-        { x: 86, y: 22, s: 230, d: 0.4 },
-        { x: 22, y: 78, s: 190, d: 0.8 },
-        { x: 80, y: 76, s: 220, d: 1.1 },
+        { x: 14, y: 24, s: 210, d: 0.0 }, { x: 86, y: 22, s: 230, d: 0.4 },
+        { x: 22, y: 78, s: 190, d: 0.8 }, { x: 80, y: 76, s: 220, d: 1.1 },
         { x: 50, y: 18, s: 170, d: 1.4 }
       ];
       posPng.forEach(p => {
@@ -581,6 +743,8 @@
     }
 
     function mostrarCelebracao(tag, titulo, sub, durMs) {
+      // Prioridade máxima: interrompe qualquer slide e volta para o Reciclômetro
+      interromperSlideParaReciclometro(durMs + SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
       montarFogos();
       const ov = document.getElementById('celebracao-overlay');
       document.getElementById('celebracao-tag').textContent = tag;
@@ -735,7 +899,7 @@
     async function wake() { if ('wakeLock' in navigator) { try { await navigator.wakeLock.request('screen'); } catch (_) {} } }
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 
-    (function init() {
+    (async function init() {
       try {
         const savedLayout = JSON.parse(localStorage.getItem(APP_CONFIG.STORAGE_KEY_LAYOUT) || 'null');
         if (savedLayout) aplicarLayoutRemoto(savedLayout);
@@ -745,6 +909,11 @@
       const raw = localStorage.getItem(APP_CONFIG.STORAGE_KEY_DATA);
       if (raw) { try { const d = JSON.parse(raw); renderEstado(d, true); setStatus('online', `cache • ${formatarHora(d.geradoEmISO)}`); } catch (_) {} }
       buscarDados(false);
+
+      await detectarSlides();
+      if (localStorage.getItem(APP_CONFIG.STORAGE_KEY_PRES) === '1' && slidesDisponiveis.length > 0) {
+        toggleApresentacao(true);
+      }
     })();
   </script>
 </body>
