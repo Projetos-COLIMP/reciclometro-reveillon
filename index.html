@@ -168,19 +168,26 @@
       cursor: pointer;
     }
     #slide-overlay.ativo { opacity: 1; pointer-events: auto; }
-    #slide-img {
-      width: 100vw; height: 100vh;
-      object-fit: contain;
-      display: block;
-    }
+    #slide-img { width: 100vw; height: 100vh; object-fit: contain; display: block; }
     #slide-progress {
       position: fixed; left: 0; bottom: 0; height: 4px; width: 0%;
       background: linear-gradient(90deg, var(--terracota), var(--laranja), var(--petroleo));
-      transition: width linear;
-      z-index: 83;
+      transition: width linear; z-index: 83;
     }
+    #slide-controls {
+      position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 85;
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(35, 29, 26, 0.86); backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    #slide-controls button {
+      border: 0; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 800;
+      color: #fff; background: rgba(255, 255, 255, 0.14); cursor: pointer;
+    }
+    #slide-controls button.ativo { background: var(--laranja); }
+    #slide-controls button.sair { background: var(--petroleo-escuro); }
 
-    /* Overlay de celebração (acima dos slides!) */
+    /* Overlay de celebração */
     .celebracao-overlay {
       position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 4vw; overflow: hidden;
@@ -234,13 +241,19 @@
   <canvas id="confetti-canvas"></canvas>
   <div id="delta-toast" class="delta-toast">+0 kg</div>
 
-  <!-- Camada de slides do Modo Apresentação (clique volta para o Reciclômetro) -->
   <div id="slide-overlay" title="Clique para voltar ao Reciclômetro">
     <img id="slide-img" alt="Slide informativo">
+    <div id="slide-controls" onclick="event.stopPropagation()">
+      <button type="button" data-dupla="0">1–2</button>
+      <button type="button" data-dupla="2">3–4</button>
+      <button type="button" data-dupla="4">5–6</button>
+      <button type="button" data-dupla="6">7–8</button>
+      <button type="button" data-dupla="8">9</button>
+      <button type="button" class="sair" id="btn-sair-slide">Reciclômetro</button>
+    </div>
     <div id="slide-progress"></div>
   </div>
 
-  <!-- Camada de celebração -->
   <div id="celebracao-overlay" class="celebracao-overlay" onclick="this.classList.remove('ativo')">
     <div id="fogos-layer" aria-hidden="true"></div>
     <div class="celebracao-conteudo">
@@ -319,11 +332,11 @@
   <script>
     const APP_CONFIG = {
       API_URL: 'https://script.google.com/macros/s/AKfycbxefhBmY7oUFlMs1Wt7p3xmqRJpmIqTZsnm3Ub74HM3h5qGL5vcL3Mmi5q7OG8teThs-g/exec',
-      POLL_INTERVAL_MS: 25000,          // 25s para economizar 4G/5G
+      POLL_INTERVAL_MS: 25000,
       FETCH_TIMEOUT_MS: 9000,
       FALHAS_PARA_OFFLINE: 3,
       ATRASO_CENTRAL_MIN: 30,
-      REPETIR_MARCO_MS: 5 * 60 * 1000,  // Lembrete de marco a cada 5 min
+      REPETIR_MARCO_MS: 5 * 60 * 1000,
       STORAGE_KEY_DATA: 'reciclometro_rv27_v8',
       STORAGE_KEY_MARCO: 'reciclometro_rv27_marco_v8',
       STORAGE_KEY_META: 'reciclometro_rv27_meta_v8',
@@ -331,11 +344,10 @@
       STORAGE_KEY_PRES: 'reciclometro_rv27_pres_v1'
     };
 
-    // Configuração do Modo Apresentação (arquivos locais em slides/)
     const SLIDES_CONFIG = {
-      TEMPO_NO_RECICLOMETRO_MS: 60000,  // 60s mostrando o Reciclômetro
-      TEMPO_POR_SLIDE_MS: 12000,        // 12s em cada slide
-      SLIDES_POR_CICLO: 2,              // Exibe 2 slides e volta pro Reciclômetro
+      TEMPO_NO_RECICLOMETRO_MS: 60000,
+      TEMPO_POR_SLIDE_MS: 12000,
+      SLIDES_POR_CICLO: 2,
       LISTA_CANDIDATOS: [
         'slides/Slide1.JPG', 'slides/Slide2.JPG', 'slides/Slide3.JPG',
         'slides/Slide4.JPG', 'slides/Slide5.JPG', 'slides/Slide6.JPG',
@@ -379,6 +391,7 @@
     let presTimer = null;
     let slideIdx = 0;
     let slidesExibidosNoCiclo = 0;
+    let duplaRestanteManual = 0;
 
     function detectarSlides() {
       slidesDisponiveis = [];
@@ -396,6 +409,12 @@
       });
     }
 
+    function marcarDuplaAtiva(indiceInicial) {
+      document.querySelectorAll('#slide-controls button[data-dupla]').forEach(btn => {
+        btn.classList.toggle('ativo', Number(btn.dataset.dupla) === indiceInicial);
+      });
+    }
+
     function esconderSlide() {
       document.getElementById('slide-overlay').classList.remove('ativo');
       const bar = document.getElementById('slide-progress');
@@ -407,6 +426,7 @@
       clearTimeout(presTimer);
       esconderSlide();
       slidesExibidosNoCiclo = 0;
+      duplaRestanteManual = 0;
       if (presAtivo) {
         const espera = reagendarAposMs !== null ? reagendarAposMs : SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS;
         presTimer = setTimeout(iniciarCicloSlides, espera);
@@ -414,20 +434,23 @@
     }
 
     function mostrarProximoSlide() {
-      if (!presAtivo || slidesDisponiveis.length === 0) { esconderSlide(); return; }
+      if (slidesDisponiveis.length === 0) { esconderSlide(); return; }
       if (document.body.classList.contains('edit-mode') || document.getElementById('celebracao-overlay').classList.contains('ativo')) {
         interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
         return;
       }
 
-      if (slidesExibidosNoCiclo >= SLIDES_CONFIG.SLIDES_POR_CICLO) {
-        // Volta para o Reciclômetro após exibir o bloco de slides
+      const limite = duplaRestanteManual > 0 ? duplaRestanteManual : SLIDES_CONFIG.SLIDES_POR_CICLO;
+      if (slidesExibidosNoCiclo >= limite) {
         interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
         return;
       }
 
-      const src = slidesDisponiveis[slideIdx % slidesDisponiveis.length];
-      slideIdx = (slideIdx + 1) % slidesDisponiveis.length;
+      const indiceAtual = slideIdx % slidesDisponiveis.length;
+      const src = slidesDisponiveis[indiceAtual];
+      marcarDuplaAtiva(indiceAtual % 2 === 0 ? indiceAtual : indiceAtual - 1);
+
+      slideIdx = (indiceAtual + 1) % slidesDisponiveis.length;
       slidesExibidosNoCiclo++;
 
       const img = document.getElementById('slide-img');
@@ -456,7 +479,21 @@
         presTimer = setTimeout(iniciarCicloSlides, 15000);
         return;
       }
+      duplaRestanteManual = 0;
       slidesExibidosNoCiclo = 0;
+      mostrarProximoSlide();
+    }
+
+    async function abrirDuplaManual(indiceInicial) {
+      if (slidesDisponiveis.length === 0) await detectarSlides();
+      if (slidesDisponiveis.length === 0) {
+        alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/Slide1.JPG).');
+        return;
+      }
+      clearTimeout(presTimer);
+      slideIdx = Math.min(indiceInicial, slidesDisponiveis.length - 1);
+      slidesExibidosNoCiclo = 0;
+      duplaRestanteManual = indiceInicial === slidesDisponiveis.length - 1 && slidesDisponiveis.length % 2 === 1 ? 1 : 2;
       mostrarProximoSlide();
     }
 
@@ -465,7 +502,7 @@
       if (novoEstado && slidesDisponiveis.length === 0) {
         await detectarSlides();
         if (slidesDisponiveis.length === 0) {
-          alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/slide1.jpg).');
+          alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/Slide1.JPG).');
           return;
         }
       }
@@ -478,8 +515,9 @@
 
       clearTimeout(presTimer);
       if (presAtivo) {
-        // Aguarda o tempo do Reciclômetro antes do primeiro slide (ou clique de novo se quiser pausar)
-        presTimer = setTimeout(iniciarCicloSlides, SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+        duplaRestanteManual = 0;
+        slidesExibidosNoCiclo = 0;
+        mostrarProximoSlide();
       } else {
         esconderSlide();
       }
@@ -487,6 +525,12 @@
 
     document.getElementById('btn-apresentacao').addEventListener('click', () => toggleApresentacao());
     document.getElementById('slide-overlay').addEventListener('click', () => {
+      interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+    });
+    document.querySelectorAll('#slide-controls button[data-dupla]').forEach(btn => {
+      btn.addEventListener('click', () => abrirDuplaManual(Number(btn.dataset.dupla)));
+    });
+    document.getElementById('btn-sair-slide').addEventListener('click', () => {
       interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
     });
 
@@ -742,7 +786,6 @@
     }
 
     function mostrarCelebracao(tag, titulo, sub, durMs) {
-      // Prioridade máxima: interrompe qualquer slide e volta para o Reciclômetro
       interromperSlideParaReciclometro(durMs + SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
       montarFogos();
       const ov = document.getElementById('celebracao-overlay');
