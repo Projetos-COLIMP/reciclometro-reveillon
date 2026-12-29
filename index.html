@@ -488,17 +488,39 @@
       animFrameId = requestAnimationFrame(step);
     }
 
+    let materiaisMontados = false;
+
     function renderMateriais(porCategoria, totalGeralKg) {
       const totais = { PAPEL: 0, PLASTICO: 0, METAL: 0, VIDRO: 0 };
       Object.entries(porCategoria || {}).forEach(([k, v]) => {
         const up = String(k || '').trim().toUpperCase(), m = MATERIAIS.find(x => x.aliases.includes(up));
         if (m) totais[m.key] += Number(v) || 0;
       });
-      document.getElementById('materiais-grid').innerHTML = MATERIAIS.map(m => {
+
+      if (!materiaisMontados) {
+        document.getElementById('materiais-grid').innerHTML = MATERIAIS.map(m => `
+          <div class="mat-card" data-cat="${m.key}">
+            <div class="mat-icone-box">
+              ${SVG_ICONES[m.key]}
+              <img src="${m.img}" alt="${esc(m.label)}" onload="this.parentElement.classList.add('tem-img')" onerror="this.remove()">
+            </div>
+            <div class="mat-nome">${esc(m.label)}</div>
+            <div class="mat-meta-linha">
+              <span class="mat-valor" id="val-${m.key}">0 kg</span>
+              <span class="mat-pct" id="pct-${m.key}">0,0%</span>
+            </div>
+          </div>`).join('');
+        materiaisMontados = true;
+      }
+
+      MATERIAIS.forEach(m => {
         const kg = totais[m.key], f = formatarPrincipal(kg);
         const pct = totalGeralKg > 0 ? ((kg / totalGeralKg) * 100).toFixed(1).replace('.', ',') : '0,0';
-        return `<div class="mat-card" data-cat="${m.key}"><div class="mat-icone-box">${SVG_ICONES[m.key]}<img src="${m.img}" alt="${esc(m.label)}" onload="this.parentElement.classList.add('tem-img')" onerror="this.remove()"></div><div class="mat-nome">${esc(m.label)}</div><div class="mat-meta-linha"><span class="mat-valor">${f.numero} ${f.unidade}</span><span class="mat-pct">${pct}%</span></div></div>`;
-      }).join('');
+        const elV = document.getElementById(`val-${m.key}`);
+        const elP = document.getElementById(`pct-${m.key}`);
+        if (elV) elV.textContent = `${f.numero} ${f.unidade}`;
+        if (elP) elP.textContent = `${pct}%`;
+      });
     }
 
     function renderCentrais(centrais) {
