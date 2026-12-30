@@ -75,12 +75,69 @@
     .hero-unid { font-size: calc(28px * var(--scale)); font-weight: 800; color: var(--marrom); }
     .hero-sub { font-size: calc(15px * var(--scale)); color: var(--mutado); font-variant-numeric: tabular-nums; margin-top: 2px; }
 
-    .meta-topo { display: flex; justify-content: space-between; font-size: calc(15px * var(--scale)); font-weight: 800; color: var(--mutado); margin-bottom: 8px; }
-    .meta-topo strong { color: var(--marrom); }
-    .badge-meta { display: none; padding: 2px 8px; border-radius: 999px; background: var(--petroleo); color: #fff; font-size: 0.72em; margin-left: 6px; }
+    /* Barra de meta segmentada por tonelada */
+    .meta-topo {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: calc(10px * var(--scale));
+    }
+    .meta-titulo {
+      font-size: calc(14px * var(--scale)); font-weight: 900;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--marrom);
+    }
+    .meta-valor-dir {
+      font-size: calc(15px * var(--scale)); font-weight: 700; color: var(--mutado);
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-valor-dir strong {
+      font-size: calc(22px * var(--scale)); font-weight: 900; color: var(--marrom);
+    }
+    .badge-meta {
+      display: none; padding: 2px 8px; border-radius: 999px;
+      background: var(--petroleo); color: #fff; font-size: 0.72em; margin-left: 6px; vertical-align: middle;
+    }
     .badge-meta.ativo { display: inline-block; }
-    .barra-trilha { height: calc(14px * var(--scale)); border-radius: 999px; background: rgba(109, 38, 11, 0.12); overflow: hidden; }
-    .barra-preenchimento { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--terracota), var(--laranja), var(--petroleo)); transition: width 0.8s ease; }
+
+    .barra-trilha {
+      position: relative;
+      height: calc(20px * var(--scale));
+      border-radius: 999px;
+      background: rgba(109, 38, 11, 0.11);
+      overflow: hidden;
+    }
+    .barra-preenchimento {
+      height: 100%; width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--terracota) 0%, var(--laranja) 48%, var(--petroleo) 100%);
+      transition: width 0.8s ease;
+    }
+    .barra-divisores {
+      position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    }
+    .barra-divisor {
+      position: absolute; top: 0; bottom: 0; width: 2px;
+      background: rgba(255, 252, 245, 0.92);
+      transform: translateX(-1px);
+    }
+    .barra-labels {
+      position: relative;
+      height: calc(18px * var(--scale));
+      margin-top: calc(6px * var(--scale));
+      font-variant-numeric: tabular-nums;
+    }
+    .barra-label {
+      position: absolute; top: 0;
+      transform: translateX(-50%);
+      font-size: calc(12px * var(--scale));
+      font-weight: 700;
+      color: var(--mutado);
+      white-space: nowrap;
+    }
+    .barra-label.final {
+      left: auto !important; right: 0;
+      transform: none;
+      font-weight: 900;
+      color: var(--marrom);
+    }
 
     .sec-label { font-size: calc(13px * var(--scale)); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--marrom); margin-bottom: 8px; }
 
@@ -119,6 +176,45 @@
     .central-valor { font-size: calc(34px * var(--scale)); font-weight: 900; color: var(--petroleo-escuro); font-variant-numeric: tabular-nums; line-height: 1.08; }
     .central-tempo { font-size: calc(12px * var(--scale)); color: var(--mutado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .central-tempo.atrasado { color: var(--warn); font-weight: 800; }
+
+    /* ================= LAYOUT ASSIMÉTRICO (ativado pelo botão ◧) ================= */
+    body.layout-assimetrico .widget[data-id="logo-fortaleza"] {
+      left: 2.5% !important; top: 2% !important; width: 19% !important; height: 11% !important;
+    }
+    body.layout-assimetrico .widget[data-id="logo-reciclometro"] {
+      left: 34% !important; top: 2% !important; width: 32% !important; height: 11% !important;
+    }
+    body.layout-assimetrico .widget[data-id="logo-reciclo"] {
+      left: 78.5% !important; top: 2.5% !important; width: 19% !important; height: 10% !important;
+    }
+    body.layout-assimetrico .widget[data-id="total-geral"] {
+      left: 2.5% !important; top: 15.5% !important; width: 39% !important; height: 52.5% !important;
+      --scale: 1.3 !important;
+    }
+    body.layout-assimetrico .widget[data-id="total-geral"] .w-card {
+      align-items: flex-start; justify-content: center; gap: 10px;
+      border-top: 6px solid var(--laranja);
+    }
+    body.layout-assimetrico .widget[data-id="meta-barra"] {
+      left: 2.5% !important; top: 70% !important; width: 39% !important; height: 25% !important;
+      --scale: 0.92 !important;
+    }
+    body.layout-assimetrico .widget[data-id="materiais"] {
+      left: 43.5% !important; top: 15.5% !important; width: 54% !important; height: 39% !important;
+      --scale: 0.96 !important;
+    }
+    body.layout-assimetrico .materiais-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    }
+    body.layout-assimetrico .widget[data-id="centrais"] {
+      left: 43.5% !important; top: 56.5% !important; width: 54% !important; height: 38.5% !important;
+      --scale: 0.92 !important;
+    }
+    body.layout-assimetrico .centrais-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+    }
 
     .delta-toast {
       position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-10px);
@@ -168,7 +264,7 @@
       cursor: pointer;
     }
     #slide-overlay.ativo { opacity: 1; pointer-events: auto; }
-    #slide-img { width: 100vw; height: 100vh; object-fit: contain; display: block; }
+    #slide-img { width: 100vw; height: 100vh; object-fit: cover; display: block; }
     #slide-progress {
       position: fixed; left: 0; bottom: 0; height: 4px; width: 0%;
       background: linear-gradient(90deg, var(--terracota), var(--laranja), var(--petroleo));
@@ -268,6 +364,10 @@
       <img src="assets/logo-fortaleza.png" alt="Fortaleza Réveillon 2027" onerror="this.style.display='none'">
       <div class="resize-handle"></div>
     </div>
+    <div class="widget w-logo" data-id="logo-reciclometro" data-nome="Logo Reciclômetro">
+      <img src="assets/logo-reciclometro.png" alt="Reciclômetro" onerror="this.style.display='none'">
+      <div class="resize-handle"></div>
+    </div>
     <div class="widget w-logo" data-id="logo-reciclo" data-nome="Logo re·ciclo">
       <img src="assets/logo-reciclo.png" alt="re·ciclo" onerror="this.style.display='none'">
       <div class="resize-handle"></div>
@@ -286,12 +386,14 @@
     <div class="widget" data-id="meta-barra" data-nome="Barra de Meta">
       <div class="w-card">
         <div class="meta-topo">
-          <span>Meta <span id="badge-meta" class="badge-meta">Atingida!</span></span>
-          <span id="meta-texto"><strong>0%</strong></span>
+          <span class="meta-titulo">Progresso da Meta <span id="badge-meta" class="badge-meta">Atingida!</span></span>
+          <span id="meta-texto" class="meta-valor-dir"><strong>0,0%</strong> / 9 t</span>
         </div>
         <div class="barra-trilha">
           <div id="barra-preenchimento" class="barra-preenchimento"></div>
+          <div id="barra-divisores" class="barra-divisores"></div>
         </div>
+        <div id="barra-labels" class="barra-labels"></div>
       </div>
       <div class="resize-handle"></div>
     </div>
@@ -324,7 +426,8 @@
     <span class="status-dot"></span>
     <span id="status-texto">sync...</span>
     <button id="btn-apresentacao" class="status-btn" type="button" title="Modo Apresentação (alternar com slides)">▶</button>
-    <button id="btn-test-fogos" class="status-btn" type="button" title="Testar animação de fogos">🎆</button>
+    <button id="btn-layout-asym" class="status-btn" type="button" title="Alternar Layout Assimétrico">◧</button>
+    <button id="btn-test-fogos" class="status-btn" type="button" title="Exibir celebração da meta/marco atual">🎆</button>
     <button id="btn-atualizar" class="status-btn" type="button" title="Atualizar dados agora">↻</button>
     <button id="btn-editar" class="status-btn" type="button" title="Editar layout">✎</button>
   </div>
@@ -336,12 +439,14 @@
       FETCH_TIMEOUT_MS: 9000,
       FALHAS_PARA_OFFLINE: 3,
       ATRASO_CENTRAL_MIN: 30,
+      META_PADRAO_KG: 9000,
       REPETIR_MARCO_MS: 5 * 60 * 1000,
       STORAGE_KEY_DATA: 'reciclometro_rv27_v8',
       STORAGE_KEY_MARCO: 'reciclometro_rv27_marco_v8',
       STORAGE_KEY_META: 'reciclometro_rv27_meta_v8',
       STORAGE_KEY_LAYOUT: 'reciclometro_rv27_layout_v8',
-      STORAGE_KEY_PRES: 'reciclometro_rv27_pres_v1'
+      STORAGE_KEY_PRES: 'reciclometro_rv27_pres_v1',
+      STORAGE_KEY_ASYM: 'reciclometro_rv27_asym_v1'
     };
 
     const SLIDES_CONFIG = {
@@ -356,12 +461,13 @@
     };
 
     const DEFAULT_LAYOUT = {
-      'logo-fortaleza': { x: 2.5, y: 2.2, w: 22, h: 12, scale: 1 },
-      'logo-reciclo':   { x: 78,  y: 3,   w: 19.5, h: 10.5, scale: 1 },
-      'total-geral':    { x: 2.5, y: 16,  w: 57, h: 21, scale: 1 },
-      'meta-barra':     { x: 61,  y: 16,  w: 36.5, h: 21, scale: 1 },
-      'materiais':      { x: 2.5, y: 40,  w: 95, h: 23, scale: 1 },
-      'centrais':       { x: 2.5, y: 66,  w: 95, h: 29, scale: 1 }
+      'logo-fortaleza':    { x: 2.5, y: 2.2, w: 20,   h: 12,   scale: 1 },
+      'logo-reciclometro': { x: 34,  y: 2.5, w: 32,   h: 11,   scale: 1 },
+      'logo-reciclo':      { x: 78,  y: 3,   w: 19.5, h: 10.5, scale: 1 },
+      'total-geral':       { x: 2.5, y: 16,  w: 50,   h: 21,   scale: 1 },
+      'meta-barra':        { x: 54,  y: 16,  w: 43.5, h: 21,   scale: 1 },
+      'materiais':         { x: 2.5, y: 40,  w: 95,   h: 23,   scale: 1 },
+      'centrais':          { x: 2.5, y: 66,  w: 95,   h: 29,   scale: 1 }
     };
 
     const PRIORIDADE_CENTRAIS = [
@@ -384,6 +490,16 @@
       METAL: `<svg viewBox="0 0 64 64" fill="none"><rect x="18" y="12" width="28" height="40" rx="6" fill="#4c8695" fill-opacity=".22" stroke="#2c5863" stroke-width="3"/><path d="M18 22h28M18 42h28" stroke="#2c5863" stroke-width="3"/></svg>`,
       VIDRO: `<svg viewBox="0 0 64 64" fill="none"><path d="M25 10h14v9l5 9v22a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V28l5-9v-9Z" fill="#4c8695" fill-opacity=".18" stroke="#2c5863" stroke-width="3"/><path d="M28 32v14" stroke="#4c8695" stroke-width="3" stroke-linecap="round"/></svg>`
     };
+
+    /* ================= LAYOUT ASSIMÉTRICO ================= */
+    function toggleLayoutAssimetrico(force) {
+      const ativo = typeof force === 'boolean' ? force : !document.body.classList.contains('layout-assimetrico');
+      if (ativo && document.body.classList.contains('edit-mode')) toggleEditMode(false);
+      document.body.classList.toggle('layout-assimetrico', ativo);
+      document.getElementById('btn-layout-asym').classList.toggle('active', ativo);
+      localStorage.setItem(APP_CONFIG.STORAGE_KEY_ASYM, ativo ? '1' : '0');
+    }
+    document.getElementById('btn-layout-asym').addEventListener('click', () => toggleLayoutAssimetrico());
 
     /* ================= MODO APRESENTAÇÃO (SLIDES) ================= */
     let slidesDisponiveis = [];
@@ -487,7 +603,7 @@
     async function abrirDuplaManual(indiceInicial) {
       if (slidesDisponiveis.length === 0) await detectarSlides();
       if (slidesDisponiveis.length === 0) {
-        alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/Slide1.JPG).');
+        alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/Slide1.jpg).');
         return;
       }
       clearTimeout(presTimer);
@@ -502,7 +618,7 @@
       if (novoEstado && slidesDisponiveis.length === 0) {
         await detectarSlides();
         if (slidesDisponiveis.length === 0) {
-          alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/Slide1.JPG).');
+          alert('Nenhum slide encontrado na pasta slides/ (ex.: slides/Slide1.jpg).');
           return;
         }
       }
@@ -571,6 +687,9 @@
 
     function toggleEditMode(force) {
       const ativo = typeof force === 'boolean' ? force : !document.body.classList.contains('edit-mode');
+      if (ativo && document.body.classList.contains('layout-assimetrico')) {
+        toggleLayoutAssimetrico(false);
+      }
       document.body.classList.toggle('edit-mode', ativo);
       document.getElementById('btn-editar').classList.toggle('active', ativo);
       if (ativo) interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
@@ -653,7 +772,7 @@
     let primeiraCargaRedeFeita = false, clockOffsetMs = 0, marcoPendente = null, metaPendente = false;
     let falhasConsecutivas = 0, pollTimer = null, buscandoAgora = false;
     let ultimoMarcoExibido = 0, ultimoRepeticaoMs = 0;
-    let materiaisMontados = false;
+    let materiaisMontados = false, segmentosMontadosMeta = 0;
 
     const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
     const fmtDec = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -661,6 +780,13 @@
 
     function agoraServidorMs() { return Date.now() - clockOffsetMs; }
     function formatarPrincipal(kg) { return kg >= 1000 ? { numero: fmtDec.format(kg / 1000), unidade: 't' } : { numero: fmtInt.format(Math.round(kg)), unidade: 'kg' }; }
+    function formatarMetaCurta(kg) {
+      if (kg >= 1000) {
+        const t = kg / 1000;
+        return Number.isInteger(t) ? `${t} t` : `${fmtDec.format(t)} t`;
+      }
+      return `${fmtInt.format(Math.round(kg))} kg`;
+    }
     function formatarMarco(kg) {
       if (kg >= 1000 && kg % 1000 === 0) return (kg / 1000) === 1 ? '1 TONELADA!' : `${fmtInt.format(kg / 1000)} TONELADAS!`;
       return kg >= 1000 ? `${fmtDec.format(kg / 1000)} TONELADAS!` : `${fmtInt.format(kg)} KG!`;
@@ -668,6 +794,28 @@
     function formatarHora(iso) { if (!iso) return '--:--'; const d = new Date(iso); return isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
     function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
     function nomeCurto(n) { return String(n).replace(/^Praia de Iracema\s*-\s*/i, 'P. Iracema • '); }
+
+    function renderSegmentosMeta(metaKg) {
+      const totalTon = Math.max(1, Math.round(metaKg / 1000));
+      if (segmentosMontadosMeta === totalTon) return;
+      segmentosMontadosMeta = totalTon;
+
+      const divWrap = document.getElementById('barra-divisores');
+      const lblWrap = document.getElementById('barra-labels');
+      let divsHtml = '', lblsHtml = '';
+
+      for (let i = 1; i <= totalTon; i++) {
+        const pct = (i / totalTon) * 100;
+        if (i < totalTon) {
+          divsHtml += `<span class="barra-divisor" style="left:${pct}%"></span>`;
+          lblsHtml += `<span class="barra-label" style="left:${pct}%">${i}t</span>`;
+        } else {
+          lblsHtml += `<span class="barra-label final">${i}t</span>`;
+        }
+      }
+      divWrap.innerHTML = divsHtml;
+      lblWrap.innerHTML = lblsHtml;
+    }
 
     function filtrarEOrdenarCentrais(lista) {
       const limpas = (lista || []).filter(c => !/central\s*3/i.test(String(c.nome || '')));
@@ -732,7 +880,9 @@
 
     function renderCentrais(centrais) {
       const agoraMs = agoraServidorMs(), ordenadas = filtrarEOrdenarCentrais(centrais), grid = document.getElementById('centrais-grid');
-      grid.style.gridTemplateColumns = `repeat(${Math.max(1, ordenadas.length)}, minmax(0, 1fr))`;
+      if (!document.body.classList.contains('layout-assimetrico')) {
+        grid.style.gridTemplateColumns = `repeat(${Math.max(1, ordenadas.length)}, minmax(0, 1fr))`;
+      }
       grid.innerHTML = ordenadas.map((c, idx) => {
         const f = formatarPrincipal(c.totalKg || 0);
         let tempo = 'Sem envios ainda', atrasado = false;
@@ -800,7 +950,26 @@
     }
 
     document.getElementById('btn-test-fogos').addEventListener('click', () => {
-      mostrarCelebracao('🎆 MARCO ALCANÇADO 🎆', 'BATEMOS 1 TONELADA!', 'Réveillon de Todos 2027 • Fortaleza ✨', 7500);
+      const total = estadoAtual ? (Number(estadoAtual.totalGeralKg) || 0) : 0;
+      const meta = estadoAtual ? (Number(estadoAtual.metaKg) || APP_CONFIG.META_PADRAO_KG) : APP_CONFIG.META_PADRAO_KG;
+      const marco = estadoAtual ? (Number(estadoAtual.marcoKg) || 1000) : 1000;
+
+      let tag = '🎆 MARCO ALCANÇADO 🎆';
+      let titulo = 'BATEMOS 1 TONELADA!';
+      let sub = 'Réveillon de Todos 2027 • Fortaleza ✨';
+
+      if (total >= meta) {
+        tag = '🎆 META ATINGIDA! 🎆';
+        titulo = `BATEMOS ${formatarMarco(meta)}`;
+        sub = `${fmtKg.format(total)} kg separados • Réveillon de Todos 2027 ✨`;
+      } else if (total >= 1000) {
+        const marcoAtual = Math.max(1, Math.floor(total / marco));
+        titulo = `BATEMOS ${formatarMarco(marcoAtual * marco)}`;
+        sub = `${fmtKg.format(total)} kg acumulados • Réveillon de Todos 2027 ✨`;
+      }
+
+      ultimoRepeticaoMs = Date.now();
+      mostrarCelebracao(tag, titulo, sub, 7500);
     });
 
     function verificarRepeticaoMarco(total, meta, marco) {
@@ -826,14 +995,21 @@
       }
 
       const prev = estadoAtual ? estadoAtual.totalGeralKg : null;
-      const total = Number(dados.totalGeralKg) || 0, meta = Number(dados.metaKg) || 10000, marco = Number(dados.marcoKg) || 1000;
+      const total = Number(dados.totalGeralKg) || 0;
+      const meta = Number(dados.metaKg) || APP_CONFIG.META_PADRAO_KG;
+      const marco = Number(dados.marcoKg) || 1000;
+
       animarNumero(total);
-      document.getElementById('sub-total').textContent = total >= meta ? `${fmtKg.format(total)} kg — meta superada!` : `${fmtKg.format(total)} kg acumulados • Faltam ${fmtKg.format(Math.max(0, meta - total))} kg`;
+      document.getElementById('sub-total').textContent = total >= meta
+        ? `${fmtKg.format(total)} kg — meta superada!`
+        : `${fmtKg.format(total)} kg acumulados • Faltam ${fmtKg.format(Math.max(0, meta - total))} kg`;
+
+      renderSegmentosMeta(meta);
       const pct = Math.min(100, Math.max(0, (total / meta) * 100));
       document.getElementById('barra-preenchimento').style.width = `${pct.toFixed(1)}%`;
-      const mf = formatarPrincipal(meta);
-      document.getElementById('meta-texto').innerHTML = `<strong>${pct.toFixed(1).replace('.', ',')}%</strong> / ${mf.numero} ${mf.unidade}`;
+      document.getElementById('meta-texto').innerHTML = `<strong>${pct.toFixed(1).replace('.', ',')}%</strong> / ${formatarMetaCurta(meta)}`;
       document.getElementById('badge-meta').classList.toggle('ativo', total >= meta);
+
       renderMateriais(dados.porCategoria, total);
       renderCentrais(dados.centrais || []);
 
@@ -915,7 +1091,7 @@
       if (!estadoAtual || !primeiraCargaRedeFeita) return;
       verificarRepeticaoMarco(
         Number(estadoAtual.totalGeralKg) || 0,
-        Number(estadoAtual.metaKg) || 10000,
+        Number(estadoAtual.metaKg) || APP_CONFIG.META_PADRAO_KG,
         Number(estadoAtual.marcoKg) || 1000
       );
     }, 30000);
@@ -942,11 +1118,17 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 
     (async function init() {
+      renderSegmentosMeta(APP_CONFIG.META_PADRAO_KG);
       try {
         const savedLayout = JSON.parse(localStorage.getItem(APP_CONFIG.STORAGE_KEY_LAYOUT) || 'null');
         if (savedLayout) aplicarLayoutRemoto(savedLayout);
         else aplicarLayout();
       } catch (_) { aplicarLayout(); }
+
+      if (localStorage.getItem(APP_CONFIG.STORAGE_KEY_ASYM) === '1') {
+        toggleLayoutAssimetrico(true);
+      }
+
       wake();
       const raw = localStorage.getItem(APP_CONFIG.STORAGE_KEY_DATA);
       if (raw) { try { const d = JSON.parse(raw); renderEstado(d, true); setStatus('online', `cache • ${formatarHora(d.geradoEmISO)}`); } catch (_) {} }
