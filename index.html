@@ -110,9 +110,7 @@
       background: linear-gradient(90deg, var(--terracota) 0%, var(--laranja) 48%, var(--petroleo) 100%);
       transition: width 0.8s ease;
     }
-    .barra-divisores {
-      position: absolute; inset: 0; pointer-events: none; z-index: 2;
-    }
+    .barra-divisores { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
     .barra-divisor {
       position: absolute; top: 0; bottom: 0; width: 2px;
       background: rgba(255, 252, 245, 0.92);
@@ -125,18 +123,12 @@
       font-variant-numeric: tabular-nums;
     }
     .barra-label {
-      position: absolute; top: 0;
-      transform: translateX(-50%);
-      font-size: calc(12px * var(--scale));
-      font-weight: 700;
-      color: var(--mutado);
-      white-space: nowrap;
+      position: absolute; top: 0; transform: translateX(-50%);
+      font-size: calc(12px * var(--scale)); font-weight: 700; color: var(--mutado); white-space: nowrap;
     }
     .barra-label.final {
-      left: auto !important; right: 0;
-      transform: none;
-      font-weight: 900;
-      color: var(--marrom);
+      left: auto !important; right: 0; transform: none;
+      font-weight: 900; color: var(--marrom);
     }
 
     .sec-label { font-size: calc(13px * var(--scale)); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--marrom); margin-bottom: 8px; }
@@ -177,7 +169,7 @@
     .central-tempo { font-size: calc(12px * var(--scale)); color: var(--mutado); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .central-tempo.atrasado { color: var(--warn); font-weight: 800; }
 
-    /* ================= LAYOUT ASSIMÉTRICO (ativado pelo botão ◧) ================= */
+    /* ================= LAYOUT ASSIMÉTRICO (botão ◧) ================= */
     body.layout-assimetrico .widget[data-id="logo-fortaleza"] {
       left: 2.5% !important; top: 2% !important; width: 19% !important; height: 11% !important;
     }
@@ -479,8 +471,8 @@
 
     const MATERIAIS = [
       { key: 'PAPEL', label: 'Papel e Papelão', img: 'assets/mat-papel.png', aliases: ['PAPEL', 'PAPEL E PAPELÃO', 'PAPELAO', 'PAPELÃO'] },
-      { key: 'PLASTICO', label: 'Plástico', img: 'assets/mat-plastico.png', aliases: ['PLASTICO', 'PLÁSTICO', 'PET', 'FILME'] },
-      { key: 'METAL', label: 'Metal', img: 'assets/mat-metal.png', aliases: ['METAL', 'ALUMINIO', 'ALUMÍNIO', 'ALUMÍNIO LATINHA', 'ALUMINIO LATINHA'] },
+      { key: 'PLASTICO', label: 'Plástico', img: 'assets/mat-plastico.png', aliases: ['PLASTICO', 'PLÁSTICO', 'PET', 'FILME', 'ISOPOR'] },
+      { key: 'METAL', label: 'Metal', img: 'assets/mat-metal.png', aliases: ['METAL', 'ALUMINIO', 'ALUMÍNIO', 'ALUMÍNIO LATINHA', 'ALUMINIO LATINHA', 'FERRO'] },
       { key: 'VIDRO', label: 'Vidro', img: 'assets/mat-vidro.png', aliases: ['VIDRO'] }
     ];
 
@@ -501,28 +493,58 @@
     }
     document.getElementById('btn-layout-asym').addEventListener('click', () => toggleLayoutAssimetrico());
 
-    /* ================= MODO APRESENTAÇÃO (SLIDES) ================= */
+    /* ================= MODO APRESENTAÇÃO (SLIDES COM CACHE OFFLINE) ================= */
+    const SLIDES_CACHE_NAME = 'reciclometro-slides-v1';
     let slidesDisponiveis = [];
+    let slidesBlobMap = {};
     let presAtivo = false;
     let presTimer = null;
     let slideIdx = 0;
     let slidesExibidosNoCiclo = 0;
     let duplaRestanteManual = 0;
 
-    function detectarSlides() {
+    async function detectarSlides() {
       slidesDisponiveis = [];
-      return Promise.all(SLIDES_CONFIG.LISTA_CANDIDATOS.map(src => new Promise(resolve => {
-        const img = new Image();
-        img.onload = () => { slidesDisponiveis.push(src); resolve(); };
-        img.onerror = () => resolve();
-        img.src = src;
-      }))).then(() => {
-        slidesDisponiveis.sort((a, b) => {
-          const na = parseInt((a.match(/\d+/) || [0])[0], 10);
-          const nb = parseInt((b.match(/\d+/) || [0])[0], 10);
-          return na - nb;
-        });
+      let cache = null;
+      if ('caches' in window) {
+        try { cache = await caches.open(SLIDES_CACHE_NAME); } catch (_) { cache = null; }
+      }
+
+      const encontrados = [];
+      await Promise.all(SLIDES_CONFIG.LISTA_CANDIDATOS.map(async (src) => {
+        try {
+          let resp = null;
+          if (cache) resp = await cache.match(src);
+          if (!resp) {
+            const netResp = await fetch(src, { cache: 'force-cache' });
+            if (netResp && netResp.ok) {
+              if (cache) { try { await cache.put(src, netResp.clone()); } catch (_) {} }
+              resp = netResp;
+            }
+          }
+          if (resp && resp.ok) {
+            const blob = await resp.blob();
+            if (slidesBlobMap[src]) URL.revokeObjectURL(slidesBlobMap[src]);
+            slidesBlobMap[src] = URL.createObjectURL(blob);
+            encontrados.push(src);
+          }
+        } catch (_) {
+          // Fallback caso o HTML seja aberto localmente via file://
+          await new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => { encontrados.push(src); resolve(); };
+            img.onerror = () => resolve();
+            img.src = src;
+          });
+        }
+      }));
+
+      encontrados.sort((a, b) => {
+        const na = parseInt((a.match(/\d+/) || [0])[0], 10);
+        const nb = parseInt((b.match(/\d+/) || [0])[0], 10);
+        return na - nb;
       });
+      slidesDisponiveis = encontrados;
     }
 
     function marcarDuplaAtiva(indiceInicial) {
@@ -573,7 +595,10 @@
       const overlay = document.getElementById('slide-overlay');
       const bar = document.getElementById('slide-progress');
 
-      img.src = src;
+      img.onerror = () => {
+        interromperSlideParaReciclometro(SLIDES_CONFIG.TEMPO_NO_RECICLOMETRO_MS);
+      };
+      img.src = slidesBlobMap[src] || src;
       overlay.classList.add('ativo');
 
       bar.style.transition = 'none';
